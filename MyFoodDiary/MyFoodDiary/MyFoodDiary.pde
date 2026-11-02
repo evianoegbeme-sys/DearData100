@@ -14,7 +14,7 @@ void setup() {
   textSize(27);
   text("My Food Diary", 35, 48);
   textSize(13);
-  text("Six purchases recorded from 20 to 23 October 2026", 36, 73);
+  text("Seven purchases recorded from 20 to 26 October 2026", 36, 73);
 
   // These lines show the order in which I made purchases.
   stroke(130, 145, 165);

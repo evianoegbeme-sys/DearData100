@@ -1,26 +1,56 @@
 
- // Dear Data 100 - My Food Diary
- // Progress version: seven purchases from my own spreadsheet.
- // Each circle represents one food or drink purchase.
- // The circle size represents the price.
- // Orange = online purchase, blue = in-person purchase.
+// Dear Data 100 - My Food Diary
+// Each circle represents one purchase.
+// Orange = online, blue = in person.
+// Larger circles represent more money spent.
 
-float[] prices = {23.62, 16.98, 24.27, 23.16, 12.50, 7.95, 17.47};
+float[] prices = {
+  33.54, 15.20, 14.45, 15.20, 3.40, 3.50,
+  19.65, 24.95, 11.86, 17.62, 23.62, 16.98,
+  24.27, 23.16, 12.50, 7.95, 17.47, 17.47,
+  23.99, 18.05, 22.18, 101.00, 23.46, 3.00,
+  11.00, 11.00
+};
 
 String[] shops = {
+  "Rosters",
+  "Boxpark",
+  "Boxpark",
+  "Boxpark",
+  "Student Union",
+  "Student Union",
+  "Popeyes Chicken",
+  "Five Guys",
+  "Eden's Cottage",
+  "KFC",
   "McDonald's",
   "Oodles",
   "Cheat Meals",
   "Nandos",
   "Angel Inn Cafe",
   "Fruit and Veg Store",
-  "KFC"
+  "KFC",
+  "KFC",
+  "Wingstop",
+  "McDonald's",
+  "Deluxe Manna",
+  "Rakkas",
+  "GDK",
+  "Fruit and Veg Store",
+  "Manor Kebab",
+  "Manor Kebab"
 };
 
-boolean[] online = {true, true, true, true, false, false, true};
+boolean[] online = {
+  true, false, false, false, false, false,
+  false, false, true, true, true, true,
+  true, true, false, false, true, true,
+  true, true, true, false, true, false,
+  false, false
+};
 
 void setup() {
-  size(900, 550);
+  size(900, 700);
   background(18, 28, 48);
 
   // Draw the title.
@@ -30,66 +60,88 @@ void setup() {
   text("My Food Diary", 35, 48);
 
   textSize(13);
-  text("Seven purchases recorded from 20 to 26 October 2026", 36, 73);
+  text(prices.length + " purchases recorded", 36, 73);
 
-  // Draw lines connecting the purchases in order.
+  // Arrange purchases into rows.
+  int columns = 7;
+  float spacingX = 115;
+  float spacingY = 125;
+
+  // Draw connecting lines.
   stroke(130, 145, 165);
   strokeWeight(2);
 
   for (int i = 0; i < prices.length - 1; i++) {
-    line(95 + i * 115, 270,
-         95 + (i + 1) * 115, 270);
+    int col = i % columns;
+    int row = i / columns;
+
+    if (col < columns - 1) {
+      float x1 = 95 + col * spacingX;
+      float x2 = x1 + spacingX;
+      float y = 170 + row * spacingY;
+
+      line(x1, y, x2, y);
+    }
   }
 
-  // Draw a circle for every purchase.
+  // Draw the purchase circles.
   noStroke();
 
   for (int i = 0; i < prices.length; i++) {
 
-    // Choose colour based on purchase method.
+    int col = i % columns;
+    int row = i / columns;
+
+    float x = 95 + col * spacingX;
+    float y = 170 + row * spacingY;
+
+    // Choose colour.
     if (online[i]) {
-      fill(255, 178, 90); // Orange: online
+      fill(255, 178, 90);
     } else {
-      fill(105, 205, 225); // Blue: in person
+      fill(105, 205, 225);
     }
 
-    // Calculate the circle size using the purchase price.
+    // Calculate circle size.
     float diameter = starSize(prices[i]);
 
-    // Calculate the horizontal position.
-    float x = 95 + i * 115;
+    // Draw the circle.
+    circle(x, y, diameter);
 
-    // Draw the purchase circle.
-    circle(x, 270, diameter);
-
-    // Display the shop name and price.
+    // Display shop name and price.
     fill(255);
     textSize(12);
     textAlign(CENTER);
 
-    text(shops[i], x, 325);
-    text("GBP " + nf(prices[i], 0, 2), x, 345);
+    String shopName = shops[i];
+
+    if (shopName.length() > 14) {
+      shopName = shopName.substring(0, 12) + "...";
+    }
+
+    text(shopName, x, y + 40);
+    text("GBP " + nf(prices[i], 0, 2), x, y + 60);
   }
 
   // Draw the legend.
   textAlign(LEFT);
 
   fill(255, 178, 90);
-  circle(40, 430, 15);
+  circle(40, 640, 15);
 
   fill(255);
-  text("Online", 58, 435);
+  text("Online", 58, 645);
 
   fill(105, 205, 225);
-  circle(160, 430, 15);
+  circle(160, 640, 15);
 
   fill(255);
-  text("In person", 178, 435);
+  text("In person", 178, 645);
 
-  text("Larger circle = more money spent", 35, 475);
+  text("Larger circle = more money spent", 35, 675);
 }
 
-// This method accepts a price and returns a circle diameter.
+// Method that returns a circle diameter.
 float starSize(float price) {
-  return price * 2;
+  return price * 1.5;
 }

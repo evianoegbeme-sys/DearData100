@@ -38,6 +38,7 @@ String[] shops = {
   "GDK",
   "Fruit and Veg Store",
   "Manor Kebab",
+  "Manor Kebab",
   "Manor Kebab"
 };
 

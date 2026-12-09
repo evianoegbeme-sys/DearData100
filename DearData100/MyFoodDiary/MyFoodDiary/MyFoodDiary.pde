@@ -1,12 +1,12 @@
+
 import processing.sound.*;
-
-
 import java.io.File;
 
 // Dear Data 100 - My Food Diary
 // Orange = online, blue = in person.
 // Larger circles represent more money spent.
 
+// Data variables
 Table purchases;
 File dataFile;
 
@@ -16,64 +16,38 @@ int lastCheck = 0;
 float maximumPrice = 1;
 float maximumDiameter = 50;
 
+// Sound objects
+SoundFile arcadeSound;
+SoundFile backgroundSound;
+SoundFile rocketSound;
+
+boolean musicMuted = false;
+
 void setup() {
   size(1200, 800);
 
-  // Locate the CSV file.
+  // Locate and load the CSV file.
   dataFile = findDataFile();
-
   loadPurchases();
-}
 
-// Find the Data Collection folder.
-File findDataFile() {
-
-  File folder = new File(sketchPath());
-
-  // Search parent folders for the dataset.
-  while (folder != null) {
-
-    File file = new File(
-      folder, "Data Collection/Data.csv"
-    );
-
-    if (file.exists()) {
-      println("CSV file found:");
-      println(file.getAbsolutePath());
-      return file;
-    }
-
-    folder = folder.getParentFile();
-  }
-
-  return null;
+  // Load the sound effects.
+  loadSounds();
 }
 
 void draw() {
   background(18, 28, 48);
 
-  // Check for saved changes every second.
-  if (millis() - lastCheck >= 1000) {
-
-    lastCheck = millis();
-
-    if (dataFile == null || !dataFile.exists()) {
-      dataFile = findDataFile();
-    }
-
-    if (dataFile != null && dataFile.exists()) {
-
-      if (dataFile.lastModified() != lastModified) {
-        loadPurchases();
-      }
-    }
-  }
+  // Check for changes to the dataset.
+  checkDataUpdates();
 
   // Draw the title.
   fill(255);
   textAlign(LEFT);
   textSize(30);
   text("My Food Diary", 35, 48);
+
+  // Display keyboard controls.
+  drawControls();
 
   // Check whether data has been loaded.
   if (purchases == null) {
@@ -147,7 +121,6 @@ void draw() {
 
     // Calculate and draw the circle.
     float diameter = starSize(price);
-
     circle(x, y, diameter);
 
     // Shorten long shop names.
@@ -160,11 +133,7 @@ void draw() {
     textAlign(CENTER);
     textSize(constrain(spacingX / 9, 8, 12));
 
-    text(
-      shopName,
-      x,
-      y + maximumDiameter / 2 + 10
-    );
+    text(shopName, x, y + maximumDiameter / 2 + 10);
 
     text(
       "GBP " + nf(price, 0, 2),
@@ -174,6 +143,50 @@ void draw() {
   }
 
   drawLegend();
+}
+
+// Find the Data Collection folder.
+File findDataFile() {
+
+  File folder = new File(sketchPath());
+
+  // Search parent folders for the dataset.
+  while (folder != null) {
+
+    File file = new File(
+      folder, "Data Collection/Data.csv"
+    );
+
+    if (file.exists()) {
+      println("CSV file found:");
+      println(file.getAbsolutePath());
+      return file;
+    }
+
+    folder = folder.getParentFile();
+  }
+
+  return null;
+}
+
+// Check for saved changes every second.
+void checkDataUpdates() {
+
+  if (millis() - lastCheck >= 1000) {
+
+    lastCheck = millis();
+
+    if (dataFile == null || !dataFile.exists()) {
+      dataFile = findDataFile();
+    }
+
+    if (dataFile != null && dataFile.exists()) {
+
+      if (dataFile.lastModified() != lastModified) {
+        loadPurchases();
+      }
+    }
+  }
 }
 
 // Load purchase observations from the CSV.
@@ -275,7 +288,7 @@ float starSize(float price) {
   );
 }
 
-// Draw the legend.
+// Draw the visualisation legend.
 void drawLegend() {
 
   textAlign(LEFT);
@@ -298,3 +311,145 @@ void drawLegend() {
     35, height - 25
   );
 }
+
+// Load audio files from the sounds folder.
+void loadSounds() {
+
+  // Arcade Retro Game Over - Mixkit.
+  arcadeSound = loadSound(
+    "mixkit-arcade-retro-game-over-213.wav"
+  );
+
+  // Cinematic Mystery Heartbeat - Epic Stock Media.
+  backgroundSound = loadSound(
+    "mixkit-cinematic-mystery-heartbeat-transition-492.wav"
+  );
+
+  // Fast Rocket Whoosh - Mixkit.
+  rocketSound = loadSound(
+    "mixkit-fast-rocket-whoosh-1714.wav"
+  );
+
+  // Set sound effect volumes.
+  if (arcadeSound != null) {
+    arcadeSound.amp(0.7);
+  }
+
+  if (rocketSound != null) {
+    rocketSound.amp(0.7);
+  }
+
+  // Play background audio continuously.
+  if (backgroundSound != null) {
+    backgroundSound.amp(0.2);
+    backgroundSound.loop();
+  }
+}
+
+// Check that an audio file exists before loading it.
+SoundFile loadSound(String filename) {
+
+  String path = "sounds/" + filename;
+
+  File soundFile = new File(dataPath(path));
+
+  if (!soundFile.exists()) {
+    println("Sound file not found: " + filename);
+    return null;
+  }
+
+  try {
+    SoundFile sound = new SoundFile(this, path);
+    println("Sound loaded: " + filename);
+    return sound;
+
+  } catch (Exception e) {
+    println("Unable to load sound: " + filename);
+    return null;
+  }
+}
+
+// Keyboard interactions.
+void keyPressed() {
+
+  // Press 1 to play the arcade sound.
+  if (key == '1' && arcadeSound != null) {
+    arcadeSound.play();
+  }
+
+  // Press 2 to play the rocket sound.
+  else if (key == '2' && rocketSound != null) {
+    rocketSound.play();
+  }
+
+  // Press M to mute or unmute background audio.
+  else if (key == 'm' || key == 'M') {
+
+    if (backgroundSound != null) {
+
+      musicMuted = !musicMuted;
+
+      if (musicMuted) {
+        backgroundSound.amp(0);
+      } else {
+        backgroundSound.amp(0.2);
+      }
+    }
+  }
+}
+
+// Display keyboard controls.
+void drawControls() {
+
+  fill(200, 210, 225);
+  textAlign(RIGHT);
+  textSize(13);
+
+  text(
+    "1: Arcade sound  |  2: Rocket sound",
+    width - 35, 45
+  );
+
+  if (backgroundSound == null) {
+    text("Background audio unavailable", width - 35, 70);
+
+  } else if (musicMuted) {
+    text("M: Unmute background audio", width - 35, 70);
+
+  } else {
+    text("M: Mute background audio", width - 35, 70);
+  }
+
+  textAlign(LEFT);
+}
+
+/*
+ * SOUND EFFECT CREDITS
+ *
+ * 1. Arcade Retro Game Over
+ * File: mixkit-arcade-retro-game-over-213.wav
+ * Source: Mixkit
+ * Individual creator: Not identified
+ *
+ * 2. Cinematic Mystery Heartbeat Transition
+ * File: mixkit-cinematic-mystery-heartbeat-transition-492.wav
+ * Artist: Epic Stock Media (audio file metadata)
+ * Source: Mixkit
+ *
+ * 3. Fast Rocket Whoosh
+ * File: mixkit-fast-rocket-whoosh-1714.wav
+ * Source: Mixkit
+ * Individual creator: Not identified
+ *
+ * Source website:
+ * https://mixkit.co/free-sound-effects/
+ *
+ * Licence: Mixkit Sound Effects Free License
+ * https://mixkit.co/license/
+ *
+ * Purpose: Dear Data 100 academic project.
+ *
+ * Original audio files have not been edited.
+ * Playback volume and looping are controlled
+ * within Processing.
+ */

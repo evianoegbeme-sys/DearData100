@@ -879,3 +879,35 @@ void drawControls() {
  * Licence: Mixkit Sound Effects Free License
  * https://mixkit.co/license/
  */
+ 
+ 
+ /*
+ * DEVELOPMENT ACKNOWLEDGEMENTS
+ *
+ * University Lecture Materials
+ * City St George's, University of London.
+ * IN1007 Creative Coding lecture notes, example sketches
+ * and supporting files provided through Moodle.
+ * Used to support my understanding of data visualisation,
+ * classes, objects, animation, images and sound.
+ * https://moodle4.city.ac.uk/
+ *
+ * W3Schools
+ * Used to support my understanding of Java programming
+ * concepts, syntax and methods.
+ * https://www.w3schools.com/
+ *
+ * YouTube
+ * Used programming tutorials to support my learning
+ * and understanding during development.
+ * https://www.youtube.com/
+ *
+ * ChatGPT (OpenAI)
+ * Used to review, debug, generate and improve sections
+ * of code, resolve errors, improve efficiency, implement
+ * interactive features and connect my CSV data to Processing.
+ * https://chatgpt.com/
+ *
+ * The data collection, project theme and creative
+ * design decisions were my own.
+ */

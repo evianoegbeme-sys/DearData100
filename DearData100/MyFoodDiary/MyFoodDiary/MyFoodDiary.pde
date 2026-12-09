@@ -3,8 +3,6 @@ import processing.sound.*;
 import java.io.File;
 
 // Dear Data 100 - My Food Diary
-// Orange = online, blue = in person.
-// Larger circles represent more money spent.
 
 // Background image
 PImage backgroundImage;
@@ -19,36 +17,50 @@ int lastCheck = 0;
 float maximumPrice = 1;
 float maximumDiameter = 50;
 
+// Purchase objects
+ArrayList<Purchase> purchaseObjects = new ArrayList<Purchase>();
+
 // Sound objects
 SoundFile arcadeSound;
 SoundFile backgroundSound;
 SoundFile rocketSound;
+SoundFile explosionSound;
 
 boolean musicMuted = false;
 
+// Explosion variables
+boolean exploding = false;
+int explosionStart = 0;
+int explosionDuration = 3000;
+
 void setup() {
+
   size(1200, 800);
 
-  // Load the background photograph.
+  // Load personal background image.
   backgroundImage = loadImage(
     sketchPath("images/Boss.jpg")
   );
 
-  // Locate and load the CSV file.
+  // Load purchase data.
   dataFile = findDataFile();
   loadPurchases();
 
-  // Load the sound effects.
+  // Load sound effects.
   loadSounds();
 }
 
 void draw() {
 
-  // Draw the background photograph.
   drawBackground();
-
-  // Check for changes to the dataset.
   checkDataUpdates();
+
+  // End the explosion after three seconds.
+  if (exploding &&
+      millis() - explosionStart >= explosionDuration) {
+
+    exploding = false;
+  }
 
   // Draw the title.
   fill(255);
@@ -56,17 +68,15 @@ void draw() {
   textSize(30);
   text("My Food Diary", 35, 48);
 
-  // Display keyboard controls.
   drawControls();
 
-  // Check whether data has been loaded.
   if (purchases == null) {
     textSize(16);
     text("Waiting for Data.csv...", 35, 85);
     return;
   }
 
-  int total = purchases.getRowCount();
+  int total = purchaseObjects.size();
 
   textSize(15);
   text(total + " purchases recorded", 35, 78);
@@ -76,7 +86,7 @@ void draw() {
     return;
   }
 
-  // Automatically calculate the grid.
+  // Calculate the grid layout.
   int columns = ceil(sqrt(total * 1.5));
   int rows = ceil((float) total / columns);
 
@@ -105,16 +115,8 @@ void draw() {
     }
   }
 
-  // Draw the purchase circles.
-  noStroke();
-
+  // Display each purchase object.
   for (int i = 0; i < total; i++) {
-
-    TableRow purchase = purchases.getRow(i);
-
-    String shopName = purchase.getString("Shop");
-    String method = purchase.getString("Method");
-    float price = purchase.getFloat("Price");
 
     int col = i % columns;
     int row = i / columns;
@@ -122,28 +124,114 @@ void draw() {
     float x = 40 + spacingX / 2 + col * spacingX;
     float y = 110 + spacingY / 2 + row * spacingY;
 
-    // Choose the purchase colour.
+    Purchase purchase = purchaseObjects.get(i);
+
+    purchase.display(x, y, spacingX, i);
+  }
+
+  drawLegend();
+}
+
+// Class representing an individual purchase.
+class Purchase {
+
+  String shopName;
+  String method;
+  float price;
+  float speed;
+
+  int purchaseColour;
+
+  float currentX;
+  float currentY;
+
+  float explosionX;
+  float explosionY;
+
+  // Constructor.
+  Purchase(String shopName, String method, float price) {
+
+    this.shopName = shopName;
+    this.method = method;
+    this.price = price;
+
+    // Assign colour based on purchase method.
     if (method.equalsIgnoreCase("Online")) {
-      fill(255, 178, 90);
+
+      purchaseColour = color(255, 178, 90);
+
     } else {
-      fill(105, 205, 225);
+
+      purchaseColour = color(105, 205, 225);
     }
 
-    // Calculate and draw the circle.
+    // Assign movement speed based on price.
+    if (price >= 50) {
+
+      speed = 0.18;
+
+    } else if (price >= 30) {
+
+      speed = 0.09;
+
+    } else if (price > 20) {
+
+      speed = 0.035;
+
+    } else {
+
+      speed = 0;
+    }
+  }
+
+  // Display the purchase.
+  void display(float x, float y, float spacingX, int i) {
+
     float diameter = starSize(price);
-    circle(x, y, diameter);
+
+    // Start from the original grid position.
+    currentX = x;
+    currentY = y;
+
+    // Move purchases costing more than £20.
+    if (speed > 0) {
+
+      currentX = x + sin(frameCount * speed + i) * 10;
+
+      currentY = y + cos(frameCount * speed + i) * 10;
+    }
+
+    noStroke();
+
+    // Explode purchases costing £50 or more.
+    if (price >= 50 && exploding) {
+
+      drawExplosion();
+
+    } else {
+
+      fill(purchaseColour);
+      circle(currentX, currentY, diameter);
+    }
 
     // Shorten long shop names.
-    if (shopName.length() > 12) {
-      shopName = shopName.substring(0, 10) + "...";
+    String displayName = shopName;
+
+    if (displayName.length() > 12) {
+
+      displayName = displayName.substring(0, 10) + "...";
     }
 
-    // Display shop name and price.
+    // Keep labels stationary for readability.
     fill(255);
     textAlign(CENTER);
     textSize(constrain(spacingX / 9, 8, 12));
 
-    text(shopName, x, y + maximumDiameter / 2 + 10);
+    text(
+      displayName,
+      x,
+      y + maximumDiameter / 2 + 10
+    );
 
     text(
       "GBP " + nf(price, 0, 2),
@@ -152,16 +240,93 @@ void draw() {
     );
   }
 
-  drawLegend();
+  // Remember the position where the explosion starts.
+  void startExplosion() {
+
+    explosionX = currentX;
+    explosionY = currentY;
+  }
+
+  // Draw a simple particle explosion.
+  void drawExplosion() {
+
+    float progress = constrain(
+      (millis() - explosionStart) /
+      (float) explosionDuration,
+      0, 1
+    );
+
+    // Gradually increase the explosion distance.
+    float distance = map(progress, 0, 1, 0, 45);
+
+    // Gradually fade the particles.
+    float transparency = map(progress, 0, 1, 255, 0);
+
+    noStroke();
+    fill(purchaseColour, transparency);
+
+    // Draw 12 expanding particles.
+    for (int i = 0; i < 12; i++) {
+
+      float angle = TWO_PI * i / 12;
+
+      float particleX =
+        explosionX + cos(angle) * distance;
+
+      float particleY =
+        explosionY + sin(angle) * distance;
+
+      circle(
+        particleX,
+        particleY,
+        7 * (1 - progress)
+      );
+    }
+  }
+}
+
+// Mouse interaction.
+void mousePressed() {
+
+  // Prevent repeated explosions while one is active.
+  if (exploding) {
+    return;
+  }
+
+  boolean expensivePurchaseFound = false;
+
+  // Find purchases costing £50 or more.
+  for (Purchase purchase : purchaseObjects) {
+
+    if (purchase.price >= 50) {
+
+      purchase.startExplosion();
+
+      expensivePurchaseFound = true;
+    }
+  }
+
+  // Start the explosion and play the sound once.
+  if (expensivePurchaseFound) {
+
+    exploding = true;
+    explosionStart = millis();
+
+    if (explosionSound != null) {
+
+      explosionSound.play();
+    }
+  }
 }
 
 // Draw the background photograph.
 void drawBackground() {
 
-  // Default background if the image cannot be loaded.
   background(18, 28, 48);
 
-  if (backgroundImage != null) {
+  if (backgroundImage != null &&
+      backgroundImage.width > 0 &&
+      backgroundImage.height > 0) {
 
     // Maintain the original image proportions.
     float scaleFactor = max(
@@ -169,14 +334,16 @@ void drawBackground() {
       (float) height / backgroundImage.height
     );
 
-    float imageWidth = backgroundImage.width * scaleFactor;
-    float imageHeight = backgroundImage.height * scaleFactor;
+    float imageWidth =
+      backgroundImage.width * scaleFactor;
 
-    // Centre the photograph.
+    float imageHeight =
+      backgroundImage.height * scaleFactor;
+
     float imageX = (width - imageWidth) / 2;
     float imageY = (height - imageHeight) / 2;
 
-    // Darken the image to improve text readability.
+    // Darken the image.
     tint(130);
 
     image(
@@ -187,7 +354,6 @@ void drawBackground() {
       imageHeight
     );
 
-    // Reset the tint for future images.
     noTint();
   }
 }
@@ -197,7 +363,6 @@ File findDataFile() {
 
   File folder = new File(sketchPath());
 
-  // Search parent folders for the dataset.
   while (folder != null) {
 
     File file = new File(
@@ -205,8 +370,10 @@ File findDataFile() {
     );
 
     if (file.exists()) {
+
       println("CSV file found:");
       println(file.getAbsolutePath());
+
       return file;
     }
 
@@ -224,12 +391,14 @@ void checkDataUpdates() {
     lastCheck = millis();
 
     if (dataFile == null || !dataFile.exists()) {
+
       dataFile = findDataFile();
     }
 
     if (dataFile != null && dataFile.exists()) {
 
       if (dataFile.lastModified() != lastModified) {
+
         loadPurchases();
       }
     }
@@ -240,6 +409,7 @@ void checkDataUpdates() {
 void loadPurchases() {
 
   if (dataFile == null || !dataFile.exists()) {
+
     println("ERROR: Data.csv not found.");
     return;
   }
@@ -252,6 +422,7 @@ void loadPurchases() {
     );
 
     if (source == null) {
+
       println("Unable to open CSV file.");
       return;
     }
@@ -261,6 +432,9 @@ void loadPurchases() {
     validPurchases.addColumn("Shop");
     validPurchases.addColumn("Method");
     validPurchases.addColumn("Price", Table.FLOAT);
+
+    ArrayList<Purchase> newObjects =
+      new ArrayList<Purchase>();
 
     float highestPrice = 1;
 
@@ -274,6 +448,7 @@ void loadPurchases() {
       // Ignore incomplete observations.
       if (shop == null || method == null ||
           priceText == null) {
+
         continue;
       }
 
@@ -287,17 +462,19 @@ void loadPurchases() {
 
       float price = parseFloat(priceText);
 
-      // Ignore empty or invalid prices.
+      // Ignore invalid prices.
       if (shop.length() == 0 ||
           Float.isNaN(price) ||
           Float.isInfinite(price) ||
           price < 0) {
+
         continue;
       }
 
       // Check the purchase method.
       if (!method.equalsIgnoreCase("Online") &&
           !method.equalsIgnoreCase("In person")) {
+
         continue;
       }
 
@@ -308,17 +485,28 @@ void loadPurchases() {
       newPurchase.setString("Method", method);
       newPurchase.setFloat("Price", price);
 
+      // Create an individual purchase object.
+      Purchase purchase = new Purchase(
+        shop, method, price
+      );
+
+      newObjects.add(purchase);
+
       highestPrice = max(highestPrice, price);
     }
 
     purchases = validPurchases;
+    purchaseObjects = newObjects;
+
     maximumPrice = highestPrice;
 
-    // Remember when the CSV was last saved.
+    // Reset explosions when the dataset changes.
+    exploding = false;
+
     lastModified = dataFile.lastModified();
 
     println("Data loaded successfully.");
-    println(purchases.getRowCount() + " purchases loaded.");
+    println(purchaseObjects.size() + " purchases loaded.");
 
   } catch (Exception e) {
 
@@ -327,7 +515,7 @@ void loadPurchases() {
   }
 }
 
-// Method that returns a circle diameter.
+// Return a circle diameter based on price.
 float starSize(float price) {
 
   return map(
@@ -357,6 +545,29 @@ void drawLegend() {
     "Larger circle = more money spent",
     35, height - 25
   );
+
+  // Movement instructions.
+  textSize(13);
+
+  text(
+    "Over GBP 20: Slow",
+    350, height - 60
+  );
+
+  text(
+    "GBP 30+: Fast",
+    550, height - 60
+  );
+
+  text(
+    "GBP 50+: Very fast",
+    750, height - 60
+  );
+
+  text(
+    "Click anywhere to explode purchases of GBP 50 or more",
+    350, height - 25
+  );
 }
 
 // Load audio files from the sounds folder.
@@ -377,17 +588,30 @@ void loadSounds() {
     "mixkit-fast-rocket-whoosh-1714.wav"
   );
 
+  // Epic Impact Afar Explosion - Mixkit.
+  explosionSound = loadSound(
+    "mixkit-epic-impact-afar-explosion-2782.wav"
+  );
+
   // Set sound effect volumes.
   if (arcadeSound != null) {
+
     arcadeSound.amp(0.7);
   }
 
   if (rocketSound != null) {
+
     rocketSound.amp(0.7);
+  }
+
+  if (explosionSound != null) {
+
+    explosionSound.amp(0.7);
   }
 
   // Play background audio continuously.
   if (backgroundSound != null) {
+
     backgroundSound.amp(0.2);
     backgroundSound.loop();
   }
@@ -401,8 +625,10 @@ SoundFile loadSound(String filename) {
   File soundFile = new File(path);
 
   if (!soundFile.exists()) {
+
     println("Sound file not found:");
     println(path);
+
     return null;
   }
 
@@ -430,11 +656,13 @@ void keyPressed() {
 
   // Press 1 to play the arcade sound.
   if (key == '1' && arcadeSound != null) {
+
     arcadeSound.play();
   }
 
   // Press 2 to play the rocket sound.
   else if (key == '2' && rocketSound != null) {
+
     rocketSound.play();
   }
 
@@ -446,8 +674,11 @@ void keyPressed() {
       musicMuted = !musicMuted;
 
       if (musicMuted) {
+
         backgroundSound.amp(0);
+
       } else {
+
         backgroundSound.amp(0.2);
       }
     }
@@ -495,8 +726,8 @@ void drawControls() {
  * IMAGE CREDITS
  *
  * File: Boss.jpg
- * Source: Personal photograph supplied by myself.
- * Purpose: Background image for My Food Diary to personalise.
+ * Source: Picture supplied by myself.
+ * Purpose: Background image for My Food Diary and to personalise.
  * Brightness adjusted within Processing.
  */
 
@@ -518,15 +749,15 @@ void drawControls() {
  * Source: Mixkit
  * Individual creator: Not identified
  *
+ * 4. Epic Impact Afar Explosion
+ * File: mixkit-epic-impact-afar-explosion-2782.wav
+ * Source: Mixkit
+ * Individual creator: Not identified
+ * Used when purchases of GBP 50 or more explode.
+ *
  * Source website:
  * https://mixkit.co/free-sound-effects/
  *
  * Licence: Mixkit Sound Effects Free License
  * https://mixkit.co/license/
- *
- * Purpose: Dear Data 100 academic project.
- *
- * Original audio files have not been edited.
- * Playback volume and looping are controlled
- * within Processing.
  */

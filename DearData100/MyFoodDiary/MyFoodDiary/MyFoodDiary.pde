@@ -6,6 +6,9 @@ import java.io.File;
 // Orange = online, blue = in person.
 // Larger circles represent more money spent.
 
+// Background image
+PImage backgroundImage;
+
 // Data variables
 Table purchases;
 File dataFile;
@@ -26,6 +29,11 @@ boolean musicMuted = false;
 void setup() {
   size(1200, 800);
 
+  // Load the background photograph.
+  backgroundImage = loadImage(
+    sketchPath("images/Boss.jpg")
+  );
+
   // Locate and load the CSV file.
   dataFile = findDataFile();
   loadPurchases();
@@ -35,7 +43,9 @@ void setup() {
 }
 
 void draw() {
-  background(18, 28, 48);
+
+  // Draw the background photograph.
+  drawBackground();
 
   // Check for changes to the dataset.
   checkDataUpdates();
@@ -46,6 +56,7 @@ void draw() {
   textSize(30);
   text("My Food Diary", 35, 48);
 
+  // Display keyboard controls.
   drawControls();
 
   // Check whether data has been loaded.
@@ -144,11 +155,49 @@ void draw() {
   drawLegend();
 }
 
+// Draw the background photograph.
+void drawBackground() {
+
+  // Default background if the image cannot be loaded.
+  background(18, 28, 48);
+
+  if (backgroundImage != null) {
+
+    // Maintain the original image proportions.
+    float scaleFactor = max(
+      (float) width / backgroundImage.width,
+      (float) height / backgroundImage.height
+    );
+
+    float imageWidth = backgroundImage.width * scaleFactor;
+    float imageHeight = backgroundImage.height * scaleFactor;
+
+    // Centre the photograph.
+    float imageX = (width - imageWidth) / 2;
+    float imageY = (height - imageHeight) / 2;
+
+    // Darken the image to improve text readability.
+    tint(130);
+
+    image(
+      backgroundImage,
+      imageX,
+      imageY,
+      imageWidth,
+      imageHeight
+    );
+
+    // Reset the tint for future images.
+    noTint();
+  }
+}
+
 // Find the Data Collection folder.
 File findDataFile() {
 
   File folder = new File(sketchPath());
 
+  // Search parent folders for the dataset.
   while (folder != null) {
 
     File file = new File(
@@ -278,7 +327,7 @@ void loadPurchases() {
   }
 }
 
-// Return a circle diameter based on price.
+// Method that returns a circle diameter.
 float starSize(float price) {
 
   return map(
@@ -351,7 +400,6 @@ SoundFile loadSound(String filename) {
 
   File soundFile = new File(path);
 
-  // Check whether the sound file exists.
   if (!soundFile.exists()) {
     println("Sound file not found:");
     println(path);
@@ -442,6 +490,16 @@ void drawControls() {
 
   textAlign(LEFT);
 }
+
+/*
+ * IMAGE CREDITS
+ *
+ * File: Boss.jpg
+ * Source: Personal photograph supplied by the student.
+ * Photographer: To be confirmed.
+ * Purpose: Background image for My Food Diary.
+ * Brightness adjusted within Processing.
+ */
 
 /*
  * SOUND EFFECT CREDITS

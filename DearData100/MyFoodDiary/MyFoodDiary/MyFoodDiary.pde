@@ -46,7 +46,6 @@ void draw() {
   textSize(30);
   text("My Food Diary", 35, 48);
 
-  // Display keyboard controls.
   drawControls();
 
   // Check whether data has been loaded.
@@ -150,7 +149,6 @@ File findDataFile() {
 
   File folder = new File(sketchPath());
 
-  // Search parent folders for the dataset.
   while (folder != null) {
 
     File file = new File(
@@ -280,7 +278,7 @@ void loadPurchases() {
   }
 }
 
-// Method that returns a circle diameter.
+// Return a circle diameter based on price.
 float starSize(float price) {
 
   return map(
@@ -346,25 +344,35 @@ void loadSounds() {
   }
 }
 
-// Check that an audio file exists before loading it.
+// Load sounds directly from the sketch folder.
 SoundFile loadSound(String filename) {
 
-  String path = "sounds/" + filename;
+  String path = sketchPath("sounds/" + filename);
 
-  File soundFile = new File(dataPath(path));
+  File soundFile = new File(path);
 
+  // Check whether the sound file exists.
   if (!soundFile.exists()) {
-    println("Sound file not found: " + filename);
+    println("Sound file not found:");
+    println(path);
     return null;
   }
 
   try {
-    SoundFile sound = new SoundFile(this, path);
+
+    SoundFile sound = new SoundFile(
+      this, soundFile.getAbsolutePath()
+    );
+
     println("Sound loaded: " + filename);
+
     return sound;
 
   } catch (Exception e) {
+
     println("Unable to load sound: " + filename);
+    println(e.getMessage());
+
     return null;
   }
 }
@@ -411,13 +419,25 @@ void drawControls() {
   );
 
   if (backgroundSound == null) {
-    text("Background audio unavailable", width - 35, 70);
+
+    text(
+      "Background audio unavailable",
+      width - 35, 70
+    );
 
   } else if (musicMuted) {
-    text("M: Unmute background audio", width - 35, 70);
+
+    text(
+      "M: Unmute background audio",
+      width - 35, 70
+    );
 
   } else {
-    text("M: Mute background audio", width - 35, 70);
+
+    text(
+      "M: Mute background audio",
+      width - 35, 70
+    );
   }
 
   textAlign(LEFT);

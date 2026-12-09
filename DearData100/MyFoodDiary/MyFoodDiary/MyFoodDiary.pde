@@ -495,9 +495,8 @@ void drawControls() {
  * IMAGE CREDITS
  *
  * File: Boss.jpg
- * Source: Personal photograph supplied by the student.
- * Photographer: To be confirmed.
- * Purpose: Background image for My Food Diary.
+ * Source: Personal photograph supplied by myself.
+ * Purpose: Background image for My Food Diary to personalise.
  * Brightness adjusted within Processing.
  */
 

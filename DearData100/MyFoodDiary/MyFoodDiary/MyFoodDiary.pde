@@ -1,4 +1,3 @@
-
 import processing.sound.*;
 import java.io.File;
 
@@ -27,6 +26,10 @@ SoundFile rocketSound;
 SoundFile explosionSound;
 
 boolean musicMuted = false;
+
+// SCAMPER variables
+boolean showLabels = true;
+boolean sortedByPrice = false;
 
 // Explosion variables
 boolean exploding = false;
@@ -148,6 +151,9 @@ class Purchase {
   float explosionX;
   float explosionY;
 
+  // Store the original position in the dataset.
+  int originalPosition;
+
   // Constructor.
   Purchase(String shopName, String method, float price) {
 
@@ -214,30 +220,35 @@ class Purchase {
       circle(currentX, currentY, diameter);
     }
 
-    // Shorten long shop names.
-    String displayName = shopName;
+    // SCAMPER - Eliminate.
+    // Only display labels when showLabels is true.
+    if (showLabels) {
 
-    if (displayName.length() > 12) {
+      // Shorten long shop names.
+      String displayName = shopName;
 
-      displayName = displayName.substring(0, 10) + "...";
+      if (displayName.length() > 12) {
+
+        displayName = displayName.substring(0, 10) + "...";
+      }
+
+      // Keep labels stationary for readability.
+      fill(255);
+      textAlign(CENTER);
+      textSize(constrain(spacingX / 9, 8, 12));
+
+      text(
+        displayName,
+        x,
+        y + maximumDiameter / 2 + 10
+      );
+
+      text(
+        "GBP " + nf(price, 0, 2),
+        x,
+        y + maximumDiameter / 2 + 21
+      );
     }
-
-    // Keep labels stationary for readability.
-    fill(255);
-    textAlign(CENTER);
-    textSize(constrain(spacingX / 9, 8, 12));
-
-    text(
-      displayName,
-      x,
-      y + maximumDiameter / 2 + 10
-    );
-
-    text(
-      "GBP " + nf(price, 0, 2),
-      x,
-      y + maximumDiameter / 2 + 21
-    );
   }
 
   // Remember the position where the explosion starts.
@@ -315,6 +326,46 @@ void mousePressed() {
     if (explosionSound != null) {
 
       explosionSound.play();
+    }
+  }
+}
+
+// SCAMPER - Rearrange.
+// Sort purchases from cheapest to most expensive.
+void sortPurchasesByPrice() {
+
+  for (int i = 0; i < purchaseObjects.size() - 1; i++) {
+
+    for (int j = 0; j < purchaseObjects.size() - 1 - i; j++) {
+
+      Purchase first = purchaseObjects.get(j);
+      Purchase second = purchaseObjects.get(j + 1);
+
+      // Swap the purchases if they are in the wrong order.
+      if (first.price > second.price) {
+
+        purchaseObjects.set(j, second);
+        purchaseObjects.set(j + 1, first);
+      }
+    }
+  }
+}
+
+// Restore the original order of the dataset.
+void restoreOriginalOrder() {
+
+  for (int i = 0; i < purchaseObjects.size() - 1; i++) {
+
+    for (int j = 0; j < purchaseObjects.size() - 1 - i; j++) {
+
+      Purchase first = purchaseObjects.get(j);
+      Purchase second = purchaseObjects.get(j + 1);
+
+      if (first.originalPosition > second.originalPosition) {
+
+        purchaseObjects.set(j, second);
+        purchaseObjects.set(j + 1, first);
+      }
     }
   }
 }
@@ -490,6 +541,9 @@ void loadPurchases() {
         shop, method, price
       );
 
+      // Remember its original position.
+      purchase.originalPosition = newObjects.size();
+
       newObjects.add(purchase);
 
       highestPrice = max(highestPrice, price);
@@ -502,6 +556,12 @@ void loadPurchases() {
 
     // Reset explosions when the dataset changes.
     exploding = false;
+
+    // Keep the selected sorting mode after a data update.
+    if (sortedByPrice) {
+
+      sortPurchasesByPrice();
+    }
 
     lastModified = dataFile.lastModified();
 
@@ -683,6 +743,32 @@ void keyPressed() {
       }
     }
   }
+
+  // SCAMPER - Eliminate.
+  // Press H to hide or show purchase labels.
+  else if (key == 'h' || key == 'H') {
+
+    showLabels = !showLabels;
+  }
+
+  // SCAMPER - Rearrange.
+  // Press S to change the purchase order.
+  else if (key == 's' || key == 'S') {
+
+    sortedByPrice = !sortedByPrice;
+
+    // Cancel any active explosion before rearranging.
+    exploding = false;
+
+    if (sortedByPrice) {
+
+      sortPurchasesByPrice();
+
+    } else {
+
+      restoreOriginalOrder();
+    }
+  }
 }
 
 // Display keyboard controls.
@@ -694,28 +780,60 @@ void drawControls() {
 
   text(
     "1: Arcade sound  |  2: Rocket sound",
-    width - 35, 45
+    width - 35, 25
   );
 
   if (backgroundSound == null) {
 
     text(
       "Background audio unavailable",
-      width - 35, 70
+      width - 35, 45
     );
 
   } else if (musicMuted) {
 
     text(
       "M: Unmute background audio",
-      width - 35, 70
+      width - 35, 45
     );
 
   } else {
 
     text(
       "M: Mute background audio",
-      width - 35, 70
+      width - 35, 45
+    );
+  }
+
+  // Display the current label visibility.
+  if (showLabels) {
+
+    text(
+      "H: Hide purchase labels",
+      width - 35, 65
+    );
+
+  } else {
+
+    text(
+      "H: Show purchase labels",
+      width - 35, 65
+    );
+  }
+
+  // Display the current sorting mode.
+  if (sortedByPrice) {
+
+    text(
+      "S: Restore original order",
+      width - 35, 85
+    );
+
+  } else {
+
+    text(
+      "S: Sort from cheapest to most expensive",
+      width - 35, 85
     );
   }
 
